@@ -47,7 +47,6 @@ def minMulDev(X, Y):
     result = minimize(
         fun=objective,
         x0=w0,
-        method="BFGS",
     )
 
     W = result.x.reshape(d, k)
