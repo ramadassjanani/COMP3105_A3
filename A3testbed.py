@@ -4,6 +4,8 @@
 #       You can use this script to visualize your models once you finish your codes. 
 #       This script is not meant to be thorough (it does not call all your functions).
 #       We will use a different script to test your codes. 
+
+import numpy as np
 from matplotlib import pyplot as plt
 
 import YourName.A3codes as A3codes
@@ -11,20 +13,25 @@ from A3helpers import augmentX, gaussKernel, plotModel, generateData, plotPoints
 
 
 def _plotCls():
+    n = 100
 
-	n = 100
+    # Reproduce the same randomly generated dataset for this debug check.
+    np.random.seed(0)
 
-	# Generate data
-	Xtrain, Ytrain = generateData(n=n, gen_model=1)
-	Xtrain = augmentX(Xtrain)
+    # Generate data.
+    Xtrain, Ytrain = generateData(n=n, gen_model=1)
+    Xtrain = augmentX(Xtrain)
 
-	# Learn and plot results
-	W = A3codes.minMulDev(Xtrain, Ytrain)
-	print(f"Train accuracy {A3codes.calculateAcc(A3codes.classify(Xtrain, W), Ytrain)}")
+    # Learn the weights.
+    W = A3codes.minMulDev(Xtrain, Ytrain)
 
-	plotModel(Xtrain, Ytrain, W, A3codes.classify)
+    # Predict training labels and calculate accuracy.
+    Yhat = A3codes.classify(Xtrain, W)
+    acc = A3codes.calculateAcc(Yhat, Ytrain)
 
-	return
+    print(f"Train accuracy: {acc}")
+
+    plotModel(Xtrain, Ytrain, W, A3codes.classify)
 
 
 def _testPCA():
@@ -65,6 +72,6 @@ def _plotKernelKmeans():
 if __name__ == "__main__":
 
 	_plotCls()
-	_testPCA()
-	_plotKmeans()
-	_plotKernelKmeans()
+	# _testPCA()
+	# _plotKmeans()
+	# _plotKernelKmeans()
