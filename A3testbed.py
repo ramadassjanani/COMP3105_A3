@@ -99,6 +99,9 @@ if __name__ == "__main__":
 	# _plotCls()
 
 	# Debug for Q1_d
+	# Reset the random sequence before generating any experiment data.
+	np.random.seed(0)
+	
 	train_acc, test_acc = synClsExperiments(
         minMulDev,
         classify,
