@@ -53,7 +53,7 @@ def minMulDev(X, Y):
 
     return W
 
-# (b): Implement 'Yhat = classify(X, W)'
+# (b): Implement 'Yhat = classify(Xtest, W)'
 def classify(Xtest, W):
     # Classify each example in Xtest using the learned weights W.
     # Return a one-hot class indicator/label for each input test example.
