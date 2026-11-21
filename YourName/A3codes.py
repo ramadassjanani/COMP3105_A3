@@ -52,3 +52,25 @@ def minMulDev(X, Y):
     W = result.x.reshape(d, k)
 
     return W
+
+# (b): Implement 'Yhat = classify(X, W)'
+def classify(Xtest, W):
+    # Classify each example in Xtest using the learned weights W.
+    # Return a one-hot class indicator/label for each input test example.
+
+    Xtest = np.asarray(Xtest, dtype=float)
+    W = np.asarray(W, dtype=float)
+
+    n = Xtest.shape[0]  # Number of training points
+    k = W.shape[1]      # Number of classes
+
+    Z = Xtest @ W
+
+    # For each example, find the index of the maximum score (the predicted class).
+    Yhat = np.zeros((n, k))
+    Yhat[np.arange(n), np.argmax(Z, axis=1)] = 1
+        # Ex: Yhat[row, column] = 1 ->
+        #     Yhat[[0, 1, 2], [2, 0, 1]] = 1 -> 
+        #     Yhat = [[0, 0, 1], [1, 0, 0], [0, 1, 0]]
+
+    return Yhat
