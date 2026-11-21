@@ -11,6 +11,9 @@ from matplotlib import pyplot as plt
 import YourName.A3codes as A3codes
 from A3helpers import augmentX, gaussKernel, plotModel, generateData, plotPoints
 
+from A3helpers import synClsExperiments
+from YourName.A3codes import minMulDev, classify, calculateAcc
+
 
 def _plotCls():
     n = 100
@@ -19,7 +22,8 @@ def _plotCls():
     np.random.seed(0)
 
     # Generate data.
-    Xtrain, Ytrain = generateData(n=n, gen_model=1)
+    Xtrain, Ytrain = generateData(n=n, gen_model=1)		# Train accuracy: 0.87
+	# Xtrain, Ytrain = generateData(n=n, gen_model=2)		# Train accuracy: 0.94
     Xtrain = augmentX(Xtrain)
 
     # Learn the weights.
@@ -32,6 +36,26 @@ def _plotCls():
     print(f"Train accuracy: {acc}")
 
     plotModel(Xtrain, Ytrain, W, A3codes.classify)
+
+# Print the Accuracy tables needed to analyzefor Q1_d
+def printAccuracyTable(title, acc):
+    """Display a 4-by-2 accuracy matrix as a percentage table."""
+
+    n_train_list = [16, 32, 64, 128]
+
+    print(f"\n{title}")
+    print(f"{'n':>6} {'Model 1':>12} {'Model 2':>12}")
+    print("-" * 32)
+
+    for i, n_train in enumerate(n_train_list):
+        model_1_acc = acc[i, 0]
+        model_2_acc = acc[i, 1]
+
+        print(
+            f"{n_train:>6} "
+            f"{model_1_acc:>11.2%} "
+            f"{model_2_acc:>11.2%}"
+        )
 
 
 def _testPCA():
@@ -71,7 +95,26 @@ def _plotKernelKmeans():
 
 if __name__ == "__main__":
 
-	_plotCls()
+	# Debug for Q1_c
+	# _plotCls()
+
+	# Debug for Q1_d
+	train_acc, test_acc = synClsExperiments(
+        minMulDev,
+        classify,
+        calculateAcc,
+    )
+
+	printAccuracyTable(
+        "Table 1: Training accuracies with different number of training dataset sizes",
+        train_acc,
+    )
+
+	printAccuracyTable(
+        "Table 2: Test accuracies with different number of training dataset sizes",
+        test_acc,
+    )
+
 	# _testPCA()
 	# _plotKmeans()
 	# _plotKernelKmeans()
