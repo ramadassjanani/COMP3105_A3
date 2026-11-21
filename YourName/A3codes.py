@@ -69,8 +69,32 @@ def classify(Xtest, W):
     # For each example, find the index of the maximum score (the predicted class).
     Yhat = np.zeros((n, k))
     Yhat[np.arange(n), np.argmax(Z, axis=1)] = 1
-        # Ex: Yhat[row, column] = 1 ->
+        # Example when n = 3, k = 3:
+        #     Yhat[   row,       column] = 1 ->
         #     Yhat[[0, 1, 2], [2, 0, 1]] = 1 -> 
         #     Yhat = [[0, 0, 1], [1, 0, 0], [0, 1, 0]]
 
     return Yhat
+
+# (c): Implement 'acc = calculateAcc(Yhat, Y)'
+def calculateAcc(Yhat, Y):
+    # Calculate the classification accuracy of the prediction and label matrix Yhat and Y.
+    # Return a scalar accuracy of the prediction as a float between 0 and 1.
+
+    Yhat = np.asarray(Yhat, dtype=float)
+    Y = np.asarray(Y, dtype=float)
+
+    n = Y.shape[0]  # Number of training points
+
+    # Count the number of correct predictions.
+    correct_predictions = np.sum(np.argmax(Yhat, axis=1) == np.argmax(Y, axis=1))
+        # Example when Yhat = [[0, 0, 1], [1, 0, 0], [0, 1, 0]] and 
+        #                 Y = [[0, 0, 1], [1, 0, 0], [1, 0, 0]]:
+
+        # np.sum( np.asarray([2, 0, 1]) == np.asarray([2, 0, 0]) ) = 2
+        # (2 == 2) + (0 == 0) + (1 == 0) = 2 out of 3 predictions are correct.
+
+    # Calculate accuracy as the ratio of correct predictions to total examples.
+    acc = correct_predictions / n
+
+    return acc
