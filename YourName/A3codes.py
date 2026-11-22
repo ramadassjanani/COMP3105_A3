@@ -1,6 +1,8 @@
 import numpy as np
+import scipy as sp
 from scipy.optimize import minimize
 from scipy.special import logsumexp
+import time
 
 
 # Question 1: Linear Multi-Class Classifier
@@ -98,3 +100,53 @@ def calculateAcc(Yhat, Y):
     acc = correct_predictions / n
 
     return acc
+
+# Q2:
+
+# (a)
+
+#X is the input matrix of size n x d
+#k is the dimensions to consider with 1 <= k <= d
+# Return:
+# U of projecting directions size k x d
+# mu of training mean size d x 1
+def PCA(X, k):
+    n, d = X.shape
+    X = X.astype(float)
+    mean = np.mean(X, axis = 0).reshape(d, 1)
+    X = X - mean.T
+
+    XTX = X.T @ X
+
+    evals, evectors = sp.linalg.eigh(XTX, subset_by_index=[d-k,d-1], driver="evr")
+
+    return evectors.T, mean
+
+# (b)
+
+#Xtest is the input matrix of size m x d
+#mu is the training mean of size d x 1
+#U is the projection matrix of size k x d
+#Return: projected features of Xtest onto U of size m x k
+def projPCA(Xtest, mu, U):
+    return (Xtest - mu.T) @ U.T
+
+# (c)
+
+# X is the input matrix of size n x d
+# k is the deimensions to consider with 1 <= k <= n - 1
+# kernel_func is the kernel function to use with PCA
+#Return: A is the matrix of size k x n
+def kernelPCA(X, k, kernel_func):
+    X = X.astype(float)
+    n, d = X.shape
+    K = kernel_func(X,X)
+    #otherK = K - ((1/n) * np.ones([n,n]) @ K) - ((1/n) * K @ np.ones([n,n])) + ((1/(n ** 2)) * np.ones([n,n]) @ K @ np.ones([n,n]))
+    centered_K = K - np.mean(K, axis = 0) - np.mean(K, axis = 1).reshape(n,1) + np.mean(K)
+
+    evals, evectors = sp.linalg.eigh(centered_K, subset_by_index=[n-k,n-1], driver="evr")
+
+    sqrtEVals = np.sqrt(evals)
+    evectors = evectors / sqrtEVals
+    
+    return evectors.T
