@@ -150,3 +150,26 @@ def kernelPCA(X, k, kernel_func):
     evectors = evectors / sqrtEVals
     
     return evectors.T
+
+
+#Q3
+
+# (a)
+
+def kmeans(X, k, max_iter=1000):
+    pass
+
+# (b)
+
+def repeatKmeans(X, k, n_runs=100):
+    pass
+
+# (c)
+
+def chooseK(X, k_candidates=[2,3,4,5,6,7,8,9]):
+    pass
+
+# (d)
+
+def kernelKMeans(X, kernel_func, k, init_Y, max_iter=1000):
+    pass
