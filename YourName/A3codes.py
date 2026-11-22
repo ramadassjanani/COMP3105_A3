@@ -156,20 +156,86 @@ def kernelPCA(X, k, kernel_func):
 
 # (a)
 
+# X is a input matrix of size n x d
+# k is a scalar integer of clusters thats 1 < k < n
+# max_iter is a scalar integer on the max iterations of the algorihtm
+# Returns:
+# Y is a membership/assignment matrix of size n x k
+# U is a matrix of cluster centers of size k x d
+# obj_val is the scalar objective vlaue achieved
 def kmeans(X, k, max_iter=1000):
-    pass
+    n, d = X.shape
+    assert max_iter > 0 and 1 < k < n
+    U = X[np.random.default_rng().choice(range(0,n), size = k, replace="False")]
+    for i in range(max_iter):
+        D = sp.spatial.distance.cdist(X, U)
+        Y = np.where(D == np.min(D, axis = 1).reshape(n, 1), 1, 0)
+        old_U = U
+        U = np.linalg.pinv(Y) @ X
+        if np.allclose(old_U, U):
+            break
+    obj_val = (0.5 / n) * np.sum(D.min(axis=1))
+    return Y, U, obj_val
 
 # (b)
 
+# X is an input matrix of size n x d
+# k is the scalar amount of clusters thats 1 < k < n
+# n_runs is the scalar amount of runs to do
+# Returns
+# Y is a membership/assignment matrix of size n x k
+# U is a matrix of cluster centers of size k x d
+# obj_val is the scalar objective value that corresponds to the best sol and obj_val of the runs
 def repeatKmeans(X, k, n_runs=100):
-    pass
+    best_obj_val = float('inf')
+    bestY = None
+    bestU = None
+    for r in range(n_runs):
+        Y, U, obj_val = kmeans(X, k)
+        if obj_val < best_obj_val:
+            best_obj_val = obj_val
+            bestY = Y
+            bestU = U
+    return bestY, bestU, best_obj_val
 
 # (c)
 
+# X is an input matrix of size n x d
+# k_candidates is a list of candidate k values to test
+# Returns: obj_val_list is a list of obj_val for each k value in the candidate list
 def chooseK(X, k_candidates=[2,3,4,5,6,7,8,9]):
-    pass
+    obj_val_list = []
+    for k in k_candidates:
+        Y, U, obj_val = repeatKmeans(X, k)
+        obj_val_list.append(obj_val)
+    return obj_val_list
 
 # (d)
 
-def kernelKMeans(X, kernel_func, k, init_Y, max_iter=1000):
-    pass
+# X is an input matrix of size n x d
+# kernel_func is a callable kernel function
+# k is the scalar amount of clusters thats 1 < k < n
+# init_Y is the initial assignment matrix of size n x k
+# max_iter is the scalar maximum iterations of the algorithm to run
+# Returns:
+# Y is a membership/assignment matrix of size n x k
+# obj_val is the scalar objective value obtained with the solution
+def kernelKmeans(X, kernel_func, k, init_Y, max_iter=1000):
+    n, d = X.shape
+    assert max_iter > 0 and 1 < k < n
+    K = kernel_func(X, X)
+    Y = init_Y
+    for i in range(max_iter):
+        Y_plus = np.linalg.pinv(Y)
+        print(Y.shape, Y_plus.shape, K.shape, n)
+        print(np.ones([2,1]).T.shape, np.ones(n).shape)
+        print("1. ", np.diag(K).shape, np.ones([1,k]).T.shape)
+        print("2. ", np.ones([1,n]).shape, np.diag(Y_plus @ K @ Y_plus.T).T.shape)
+        print("3. ", K.shape, Y_plus.T.shape)
+        D = np.diag(K).reshape(n, 1) @ np.ones([1,k]) + np.ones([n,1]) @ np.diag(Y_plus @ K @ Y_plus.T).reshape(1, k) - 2 * K @ Y_plus.T
+        old_Y = Y
+        Y = np.where(D == np.min(D, axis = 1).reshape(n, 1), 1, 0)
+        if np.allclose(old_Y, Y):
+            break
+    obj_val = (0.5 / n) * np.sum(D.min(axis=1))
+    return Y, obj_val

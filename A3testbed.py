@@ -83,10 +83,12 @@ def _plotKmeans():
 def _plotKernelKmeans():
 	Xtrain, _ = generateData(n=100, gen_model=3)
 	kernel_func = lambda X1, X2: gaussKernel(X1, X2, 0.25)
+	n, d = Xtrain.shape
+	k = 2
+	init_Y = np.zeros([n, k])
+	init_Y[range(n), np.random.default_rng().integers(low = 0, high = k, size = n)] = 1
 
-	init_Y = None  # TODO: you need to change this
-
-	Y, obj_val = A3codes.kernelKmeans(Xtrain, kernel_func, 2, init_Y)
+	Y, obj_val = A3codes.kernelKmeans(Xtrain, kernel_func, k, init_Y)
 	plotPoints(Xtrain, Y)
 	plt.legend()
 	plt.show()
