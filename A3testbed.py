@@ -59,9 +59,27 @@ def printAccuracyTable(title, acc):
 
 
 def _testPCA():
-	train_acc, test_acc = A3codes.synClsExperimentsPCA()
-	print("Train accuracy: \n", train_acc)
-	print("Test accuracy: \n", test_acc)
+
+    # Reset the random sequence before generating any experiment data.
+	np.random.seed(0)
+	
+	train_acc, test_acc = synClsExperiments(
+        minMulDev,
+        classify,
+        calculateAcc,
+    )
+
+	printAccuracyTable(
+        "Table 1: Training accuracies with different number of training dataset sizes",
+        train_acc,
+    )
+
+	printAccuracyTable(
+        "Table 2: Test accuracies with different number of training dataset sizes",
+        test_acc,
+        "\n\n",
+    )
+    
 	return
 
 
@@ -101,25 +119,7 @@ if __name__ == "__main__":
 	# _plotCls()
 
 	# Debug for Q1_d
-	# Reset the random sequence before generating any experiment data.
-	np.random.seed(0)
+    # _testPCA()
 	
-	train_acc, test_acc = synClsExperiments(
-        minMulDev,
-        classify,
-        calculateAcc,
-    )
-
-	printAccuracyTable(
-        "Table 1: Training accuracies with different number of training dataset sizes",
-        train_acc,
-    )
-
-	printAccuracyTable(
-        "Table 2: Test accuracies with different number of training dataset sizes",
-        test_acc,
-    )
-
-	# _testPCA()
-	# _plotKmeans()
+    _plotKmeans()
 	# _plotKernelKmeans()

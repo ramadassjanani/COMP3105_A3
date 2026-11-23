@@ -2,7 +2,7 @@ import numpy as np
 import scipy as sp
 from scipy.optimize import minimize
 from scipy.special import logsumexp
-import time
+from A3helpers import generateData, augmentX
 
 
 # Question 1: Linear Multi-Class Classifier
@@ -101,46 +101,48 @@ def calculateAcc(Yhat, Y):
 
     return acc
 
-# Q2:
 
-# (a)
-
+# Question 2: Principal Component Analysis
+# (a): Implement 'U, mu = PCA(X, k)'
 #X is the input matrix of size n x d
 #k is the dimensions to consider with 1 <= k <= d
 # Return:
 # U of projecting directions size k x d
 # mu of training mean size d x 1
 def PCA(X, k):
+    X = np.asarray(X, dtype=float)
     n, d = X.shape
-    X = X.astype(float)
-    mean = np.mean(X, axis = 0).reshape(d, 1)
-    X = X - mean.T
+    mu = np.mean(X, axis = 0).reshape(d, 1)
+    X = X - mu.T
 
     XTX = X.T @ X
 
     evals, evectors = sp.linalg.eigh(XTX, subset_by_index=[d-k,d-1], driver="evr")
 
-    return evectors.T, mean
+    # Put the largest-variance direction first and store directions as rows.
+    U = evectors[:, ::-1].T
 
-# (b)
+    return U, mu
 
+# (b): Implement 'Xproj = projPCA(Xtest, mu, U)'
 #Xtest is the input matrix of size m x d
 #mu is the training mean of size d x 1
 #U is the projection matrix of size k x d
 #Return: projected features of Xtest onto U of size m x k
 def projPCA(Xtest, mu, U):
-    return (Xtest - mu.T) @ U.T
+    Xtest = np.asarray(Xtest, dtype=float)
+    Xproj = (Xtest - mu.T) @ U.T
+    return Xproj
 
-# (c)
-
+# (c): Implement 'A = kernelPCA(X, k, kernel_func)'
 # X is the input matrix of size n x d
 # k is the deimensions to consider with 1 <= k <= n - 1
 # kernel_func is the kernel function to use with PCA
 #Return: A is the matrix of size k x n
 def kernelPCA(X, k, kernel_func):
-    X = X.astype(float)
+    X = np.asarray(X, dtype=float)
     n, d = X.shape
-    K = kernel_func(X,X)
+    K = np.asarray(kernel_func(X, X), dtype=float)
     #otherK = K - ((1/n) * np.ones([n,n]) @ K) - ((1/n) * K @ np.ones([n,n])) + ((1/(n ** 2)) * np.ones([n,n]) @ K @ np.ones([n,n]))
     centered_K = K - np.mean(K, axis = 0) - np.mean(K, axis = 1).reshape(n,1) + np.mean(K)
 
@@ -151,11 +153,83 @@ def kernelPCA(X, k, kernel_func):
     
     return evectors.T
 
+# (d): Implement 'Xproj = projKernelPCA(Xtest, Xtrain, kernel_func, A)'
+def projKernelPCA(Xtest, Xtrain, kernel_func, A):
 
-#Q3
+    Xtest = np.asarray(Xtest, dtype=float)
+    Xtrain = np.asarray(Xtrain, dtype=float)
 
-# (a)
+    # Test-to-training kernel matrix: m-by-n.
+    K_te_tr = kernel_func(Xtest, Xtrain)
 
+    # Training-to-training kernel matrix: n-by-n.
+    K_tr_tr = kernel_func(Xtrain, Xtrain)
+
+    # Training kernel column means: 1-by-n.
+    mean_tr_columns = np.mean(K_tr_tr, axis=0, keepdims=True)
+
+    # Each test point's average kernel value against training points: m-by-1.
+    mean_te_rows = np.mean(K_te_tr, axis=1, keepdims=True)
+
+    # Overall training kernel mean: scalar.
+    mean_tr_all = np.mean(K_tr_tr)
+
+    # Center relative to the training mean in feature space.
+    K_tilde_te_tr = (
+        K_te_tr
+        - mean_tr_columns
+        - mean_te_rows
+        + mean_tr_all
+    )
+
+    # Project onto the directions represented by A: m-by-k.
+    Xproj = K_tilde_te_tr @ A.T
+
+    return Xproj
+
+# (e): Implement 'train_acc, test_acc = synClsExperimentsPCA()'
+def synClsExperimentsPCA():
+    n_runs = 100
+    n_train = 128
+    n_test = 1000
+    dim_list = [1, 2]
+    gen_model_list = [1, 2]
+    train_acc = np.zeros([len(dim_list), len(gen_model_list), n_runs])
+    test_acc = np.zeros([len(dim_list), len(gen_model_list), n_runs])
+    
+    np.random.seed(50)
+    
+    for r in range(n_runs):
+        for i, k in enumerate(dim_list):
+            for j, gen_model in enumerate(gen_model_list):
+                Xtrain, Ytrain = generateData(n=n_train, gen_model=gen_model)
+                Xtest, Ytest = generateData(n=n_test, gen_model=gen_model)
+                
+                U, mu = PCA(Xtrain, k)
+
+                # TODO: call your projPCA to find the new features
+                Xtrain_proj = projPCA(Xtrain, mu, U)
+                Xtest_proj = projPCA(Xtest, mu, U)
+                
+                Xtrain_proj = augmentX(Xtrain_proj) # add augmentation
+                Xtest_proj = augmentX(Xtest_proj)
+                
+                W = minMulDev(Xtrain_proj, Ytrain) # from Q1
+                Yhat = classify(Xtrain_proj, W) # from Q1
+                train_acc[i, j, r] = calculateAcc(Yhat, Ytrain) # from Q1
+                
+                Yhat = classify(Xtest_proj, W)
+                test_acc[i, j, r] = calculateAcc(Yhat, Ytest)
+    
+    # TODO: compute the average accuracies over runs
+    train_acc = np.mean(train_acc, axis=2)
+    test_acc = np.mean(test_acc, axis=2)
+
+    # TODO: return 2-by-2 train accuracy and 2-by-2 test accuracy
+    return train_acc, test_acc
+
+#Question 3: k-means
+# (a): Implement 'Y, U, obj_val = kmeans(X, k, max_iter=1000)'
 # X is a input matrix of size n x d
 # k is a scalar integer of clusters thats 1 < k < n
 # max_iter is a scalar integer on the max iterations of the algorihtm
@@ -177,8 +251,7 @@ def kmeans(X, k, max_iter=1000):
     obj_val = (0.5 / n) * np.sum(D.min(axis=1))
     return Y, U, obj_val
 
-# (b)
-
+# (b): Implement 'Y, U, obj_val = repeatKmeans(X, k, n_runs=100)'
 # X is an input matrix of size n x d
 # k is the scalar amount of clusters thats 1 < k < n
 # n_runs is the scalar amount of runs to do
@@ -198,8 +271,7 @@ def repeatKmeans(X, k, n_runs=100):
             bestU = U
     return bestY, bestU, best_obj_val
 
-# (c)
-
+# (c): Implement 'obj_val_list = chooseK(X, k_candidates=[2,3,4,5,6,7,8,9])'
 # X is an input matrix of size n x d
 # k_candidates is a list of candidate k values to test
 # Returns: obj_val_list is a list of obj_val for each k value in the candidate list
@@ -210,8 +282,7 @@ def chooseK(X, k_candidates=[2,3,4,5,6,7,8,9]):
         obj_val_list.append(obj_val)
     return obj_val_list
 
-# (d)
-
+# (d): Implement 'Y, obj_val = kernelKmeans(X, kernel_func, k, init_Y, max_iter=1000)'
 # X is an input matrix of size n x d
 # kernel_func is a callable kernel function
 # k is the scalar amount of clusters thats 1 < k < n
