@@ -2,7 +2,7 @@ import numpy as np
 import scipy as sp
 from scipy.optimize import minimize
 from scipy.special import logsumexp
-from A3helpers import generateData, augmentX
+from A3helpers import generateData, augmentX, plotPoints
 
 
 # Question 1: Linear Multi-Class Classifier
@@ -101,6 +101,9 @@ def calculateAcc(Yhat, Y):
 
     return acc
 
+#--------------------------------------------------------- Q2 ---------------------------------------------------------
+
+# (a)
 
 # Question 2: Principal Component Analysis
 # (a): Implement 'U, mu = PCA(X, k)'
@@ -118,9 +121,7 @@ def PCA(X, k):
     XTX = X.T @ X
 
     evals, evectors = sp.linalg.eigh(XTX, subset_by_index=[d-k,d-1], driver="evr")
-
-    # Put the largest-variance direction first and store directions as rows.
-    U = evectors[:, ::-1].T
+    U = evectors.T
 
     return U, mu
 
@@ -207,7 +208,7 @@ def synClsExperimentsPCA():
                 
                 U, mu = PCA(Xtrain, k)
 
-                # TODO: call your projPCA to find the new features
+                #Call your projPCA to find the new features
                 Xtrain_proj = projPCA(Xtrain, mu, U)
                 Xtest_proj = projPCA(Xtest, mu, U)
                 
@@ -221,12 +222,14 @@ def synClsExperimentsPCA():
                 Yhat = classify(Xtest_proj, W)
                 test_acc[i, j, r] = calculateAcc(Yhat, Ytest)
     
-    # TODO: compute the average accuracies over runs
+    #Compute the average accuracies over runs
     train_acc = np.mean(train_acc, axis=2)
     test_acc = np.mean(test_acc, axis=2)
 
-    # TODO: return 2-by-2 train accuracy and 2-by-2 test accuracy
+    #Return 2-by-2 train accuracy and 2-by-2 test accuracy
     return train_acc, test_acc
+
+#--------------------------------------------------------- Q3 ---------------------------------------------------------
 
 #Question 3: k-means
 # (a): Implement 'Y, U, obj_val = kmeans(X, k, max_iter=1000)'
@@ -238,12 +241,15 @@ def synClsExperimentsPCA():
 # U is a matrix of cluster centers of size k x d
 # obj_val is the scalar objective vlaue achieved
 def kmeans(X, k, max_iter=1000):
+    X = np.asarray(X, dtype=float)
     n, d = X.shape
     assert max_iter > 0 and 1 < k < n
-    U = X[np.random.default_rng().choice(range(0,n), size = k, replace="False")]
+    U = X[np.random.default_rng().choice(range(0,n), size = k, replace=False)]
     for i in range(max_iter):
-        D = sp.spatial.distance.cdist(X, U)
-        Y = np.where(D == np.min(D, axis = 1).reshape(n, 1), 1, 0)
+        D = sp.spatial.distance.cdist(X, U, 'sqeuclidean')
+        Y = np.zeros(D.shape)
+        Y[range(D.shape[0]), np.argmin(D, axis=1)] = 1
+        #Y = np.where(D == np.min(D, axis = 1).reshape(n, 1), 1, 0)
         old_U = U
         U = np.linalg.pinv(Y) @ X
         if np.allclose(old_U, U):
@@ -292,20 +298,18 @@ def chooseK(X, k_candidates=[2,3,4,5,6,7,8,9]):
 # Y is a membership/assignment matrix of size n x k
 # obj_val is the scalar objective value obtained with the solution
 def kernelKmeans(X, kernel_func, k, init_Y, max_iter=1000):
+    X = np.asarray(X, dtype=float)
     n, d = X.shape
     assert max_iter > 0 and 1 < k < n
     K = kernel_func(X, X)
     Y = init_Y
     for i in range(max_iter):
         Y_plus = np.linalg.pinv(Y)
-        print(Y.shape, Y_plus.shape, K.shape, n)
-        print(np.ones([2,1]).T.shape, np.ones(n).shape)
-        print("1. ", np.diag(K).shape, np.ones([1,k]).T.shape)
-        print("2. ", np.ones([1,n]).shape, np.diag(Y_plus @ K @ Y_plus.T).T.shape)
-        print("3. ", K.shape, Y_plus.T.shape)
-        D = np.diag(K).reshape(n, 1) @ np.ones([1,k]) + np.ones([n,1]) @ np.diag(Y_plus @ K @ Y_plus.T).reshape(1, k) - 2 * K @ Y_plus.T
+        D = np.diag(K).reshape(n, 1) @ np.ones([1,k]) + np.ones([n,1]) @ np.diag(Y_plus @ K @ Y_plus.T).reshape(1, k) - (2 * K @ Y_plus.T)
         old_Y = Y
-        Y = np.where(D == np.min(D, axis = 1).reshape(n, 1), 1, 0)
+        Y = np.zeros(D.shape)
+        Y[range(D.shape[0]), np.argmin(D, axis=1)] = 1
+        #Y = np.where(D == np.min(D, axis = 1).reshape(n, 1), 1, 0)
         if np.allclose(old_Y, Y):
             break
     obj_val = (0.5 / n) * np.sum(D.min(axis=1))
